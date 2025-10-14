@@ -40,7 +40,7 @@ class CalendarAttendanceController extends Controller
         }
 
         // Admin can only see non-mandor employees
-        if (auth()->user()->isAdmin()) {
+        if (auth()->check() && auth()->user()->isAdmin()) {
             $query->where('role_karyawan', '!=', 'mandor');
         }
 
