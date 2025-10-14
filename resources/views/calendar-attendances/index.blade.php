@@ -554,18 +554,34 @@ $(document).ready(function() {
         
         if (tipe === 'karyawan') {
             // Karyawan options will be populated via AJAX
-            $.get('/manager/calendar-attendances/get-employees', {tipe: 'karyawan'}, function(data) {
+            $.get('/manager/calendar-employees', {tipe: 'karyawan'}, function(data) {
                 karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
                 $.each(data, function(index, employee) {
                     karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
                 });
+            }).fail(function() {
+                // Fallback to original route
+                $.get('/manager/calendar-attendances/get-employees', {tipe: 'karyawan'}, function(data) {
+                    karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
+                    $.each(data, function(index, employee) {
+                        karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
+                    });
+                });
             });
         } else if (tipe === 'mandor') {
             // Mandor options will be populated via AJAX
-            $.get('/manager/calendar-attendances/get-employees', {tipe: 'mandor'}, function(data) {
+            $.get('/manager/calendar-employees', {tipe: 'mandor'}, function(data) {
                 karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
                 $.each(data, function(index, employee) {
                     karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
+                });
+            }).fail(function() {
+                // Fallback to original route
+                $.get('/manager/calendar-attendances/get-employees', {tipe: 'mandor'}, function(data) {
+                    karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
+                    $.each(data, function(index, employee) {
+                        karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
+                    });
                 });
             });
         }

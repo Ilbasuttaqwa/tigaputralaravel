@@ -67,6 +67,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('manager')->name('manager.')
     Route::get('monthly-attendance-reports/export/pdf', [MonthlyAttendanceReportController::class, 'export'])->name('monthly-attendance-reports.export');
     
     // Calendar Attendance
+    Route::get('calendar-employees', [CalendarAttendanceController::class, 'getEmployees'])->name('calendar-employees');
     Route::get('calendar-attendances/get-employees', [CalendarAttendanceController::class, 'getEmployees'])->name('calendar-attendances.get-employees');
     Route::get('calendar-attendances/get-attendance-data', [CalendarAttendanceController::class, 'getAttendanceData'])->name('calendar-attendances.get-attendance-data');
     Route::resource('calendar-attendances', CalendarAttendanceController::class);
