@@ -228,6 +228,11 @@
                         <label for="karyawan_id">Karyawan:</label>
                         <select name="karyawan_id" id="karyawan_id" class="form-control" required>
                             <option value="">Pilih Karyawan</option>
+                            @foreach($allEmployees as $employee)
+                                <option value="{{ $employee['id'] }}" data-role="{{ $employee['role'] }}">
+                                    {{ $employee['nama'] }} ({{ ucfirst($employee['role']) }})
+                                </option>
+                            @endforeach
                         </select>
                     </div>
                     <div class="form-group">
@@ -550,41 +555,36 @@ $(document).ready(function() {
         var tipe = $(this).val();
         var karyawanSelect = $('#karyawan_id');
         
-        karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
+        // Show all options first
+        karyawanSelect.find('option').show();
         
         if (tipe === 'karyawan') {
-            // Karyawan options will be populated via AJAX
-            $.get('/manager/calendar-employees', {tipe: 'karyawan'}, function(data) {
-                karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
-                $.each(data, function(index, employee) {
-                    karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
-                });
-            }).fail(function() {
-                // Fallback to original route
-                $.get('/manager/calendar-attendances/get-employees', {tipe: 'karyawan'}, function(data) {
-                    karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
-                    $.each(data, function(index, employee) {
-                        karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
-                    });
-                });
+            // Show only karyawan and karyawan_gudang
+            karyawanSelect.find('option').each(function() {
+                var role = $(this).data('role');
+                if (role === 'karyawan' || role === 'karyawan_gudang') {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
             });
         } else if (tipe === 'mandor') {
-            // Mandor options will be populated via AJAX
-            $.get('/manager/calendar-employees', {tipe: 'mandor'}, function(data) {
-                karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
-                $.each(data, function(index, employee) {
-                    karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
-                });
-            }).fail(function() {
-                // Fallback to original route
-                $.get('/manager/calendar-attendances/get-employees', {tipe: 'mandor'}, function(data) {
-                    karyawanSelect.empty().append('<option value="">Pilih Karyawan</option>');
-                    $.each(data, function(index, employee) {
-                        karyawanSelect.append('<option value="' + employee.id + '">' + employee.nama + '</option>');
-                    });
-                });
+            // Show only mandor
+            karyawanSelect.find('option').each(function() {
+                var role = $(this).data('role');
+                if (role === 'mandor') {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
             });
+        } else {
+            // Show all options
+            karyawanSelect.find('option').show();
         }
+        
+        // Reset selection
+        karyawanSelect.val('');
     });
 
     // Handle attendance status change

@@ -92,9 +92,48 @@ class CalendarAttendanceController extends Controller
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
         ]);
 
+        // Get all employees for dropdown
+        $allEmployees = collect();
+        
+        // Get employees from Employee table
+        $employeeQuery = Employee::select('id', 'nama', 'role');
+        if (auth()->check() && auth()->user()->isAdmin()) {
+            $employeeQuery->where('role', 'karyawan');
+        }
+        $employeeData = $employeeQuery->get()->map(function($emp) {
+            return [
+                'id' => 'employee_' . $emp->id,
+                'nama' => $emp->nama,
+                'role' => $emp->role
+            ];
+        });
+        $allEmployees = $allEmployees->merge($employeeData);
+        
+        // Get employees from Gudang table
+        $gudangData = Gudang::select('id', 'nama', 'gaji')->get()->map(function($gudang) {
+            return [
+                'id' => 'gudang_' . $gudang->id,
+                'nama' => $gudang->nama,
+                'role' => 'karyawan_gudang'
+            ];
+        });
+        $allEmployees = $allEmployees->merge($gudangData);
+        
+        // Get employees from Mandor table (admin cannot see)
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            $mandorData = Mandor::select('id', 'nama', 'gaji')->get()->map(function($mandor) {
+                return [
+                    'id' => 'mandor_' . $mandor->id,
+                    'nama' => $mandor->nama,
+                    'role' => 'mandor'
+                ];
+            });
+            $allEmployees = $allEmployees->merge($mandorData);
+        }
+
         return view('calendar-attendances.index', compact(
             'attendances', 'tahun', 'bulan', 'tipe', 
-            'availableYears', 'availableMonths'
+            'availableYears', 'availableMonths', 'allEmployees'
         ));
     }
 
