@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Absensi;
 use App\Models\Employee;
 use App\Models\Gudang;
+use App\Models\Mandor;
 use App\Models\UnifiedEmployee;
 use App\Services\MasterSyncService;
 use Illuminate\Http\Request;
@@ -13,22 +14,19 @@ class AbsensiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Absensi::with(['employee']);
+        $query = Absensi::query();
         
         // Admin can only see absensi for karyawan (not mandor)
         if (auth()->user()->isAdmin()) {
-            $query->whereHas('employee', function($employeeQuery) {
-                $employeeQuery->where('role', 'karyawan');
-            });
+            $query->where('role_karyawan', '!=', 'mandor');
         }
         
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('status', 'like', "%{$search}%")
-                  ->orWhereHas('employee', function($employeeQuery) use ($search) {
-                      $employeeQuery->where('nama', 'like', "%{$search}%");
-                  });
+                  ->orWhere('nama_karyawan', 'like', "%{$search}%")
+                  ->orWhere('role_karyawan', 'like', "%{$search}%");
             });
         }
         
@@ -39,49 +37,125 @@ class AbsensiController extends Controller
 
     public function create()
     {
-        // Sync all master data first
-        MasterSyncService::syncAll();
+        // Get all employees from master data
+        $employees = Employee::orderBy('nama')->get();
+        $gudangs = Gudang::orderBy('nama')->get();
+        $mandors = collect();
         
-        // Get unified employees based on user role
-        $query = UnifiedEmployee::orderBy('nama');
-        
-        if (auth()->user()->isAdmin()) {
-            // Admin can only see non-mandor employees
-            $query->where('role', '!=', 'mandor');
+        if (auth()->user()->isManager()) {
+            $mandors = Mandor::orderBy('nama')->get();
         }
         
-        $unifiedEmployees = $query->get();
+        // Combine all employees into one collection
+        $allEmployees = collect();
         
-        return view('absensis.create', compact('unifiedEmployees'));
+        // Add regular employees
+        foreach ($employees as $employee) {
+            $allEmployees->push((object) [
+                'id' => 'employee_' . $employee->id,
+                'nama' => $employee->nama,
+                'role' => $employee->role,
+                'gaji' => $employee->gaji,
+                'source' => 'employee'
+            ]);
+        }
+        
+        // Add gudang employees
+        foreach ($gudangs as $gudang) {
+            $allEmployees->push((object) [
+                'id' => 'gudang_' . $gudang->id,
+                'nama' => $gudang->nama,
+                'role' => 'karyawan_gudang',
+                'gaji' => $gudang->gaji,
+                'source' => 'gudang'
+            ]);
+        }
+        
+        // Add mandor employees (only for manager)
+        if (auth()->user()->isManager()) {
+            foreach ($mandors as $mandor) {
+                $allEmployees->push((object) [
+                    'id' => 'mandor_' . $mandor->id,
+                    'nama' => $mandor->nama,
+                    'role' => 'mandor',
+                    'gaji' => $mandor->gaji,
+                    'source' => 'mandor'
+                ]);
+            }
+        }
+        
+        // Filter for admin (no mandor)
+        if (auth()->user()->isAdmin()) {
+            $allEmployees = $allEmployees->where('role', '!=', 'mandor');
+        }
+        
+        $allEmployees = $allEmployees->sortBy('nama');
+        
+        return view('absensis.create', compact('allEmployees'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'unified_employee_id' => 'required|exists:unified_employees,id',
+            'employee_id' => 'required|string',
             'tanggal' => 'required|date',
             'status' => 'required|in:full,setengah_hari',
         ]);
 
-        // Get unified employee
-        $unifiedEmployee = UnifiedEmployee::find($validated['unified_employee_id']);
-        
-        if (!$unifiedEmployee) {
+        // Parse employee_id to determine source and actual ID
+        $employeeId = $validated['employee_id'];
+        $actualEmployeeId = null;
+        $employeeRole = null;
+        $employeeName = null;
+        $employeeGaji = null;
+
+        if (str_starts_with($employeeId, 'employee_')) {
+            // From employees table
+            $actualEmployeeId = str_replace('employee_', '', $employeeId);
+            $employee = Employee::find($actualEmployeeId);
+            if ($employee) {
+                $employeeRole = $employee->role;
+                $employeeName = $employee->nama;
+                $employeeGaji = $employee->gaji;
+            }
+        } elseif (str_starts_with($employeeId, 'gudang_')) {
+            // From gudangs table
+            $gudangId = str_replace('gudang_', '', $employeeId);
+            $gudang = Gudang::find($gudangId);
+            if ($gudang) {
+                $actualEmployeeId = $gudangId;
+                $employeeRole = 'karyawan_gudang';
+                $employeeName = $gudang->nama;
+                $employeeGaji = $gudang->gaji;
+            }
+        } elseif (str_starts_with($employeeId, 'mandor_')) {
+            // From mandors table
+            $mandorId = str_replace('mandor_', '', $employeeId);
+            $mandor = Mandor::find($mandorId);
+            if ($mandor) {
+                $actualEmployeeId = $mandorId;
+                $employeeRole = 'mandor';
+                $employeeName = $mandor->nama;
+                $employeeGaji = $mandor->gaji;
+            }
+        }
+
+        if (!$employeeName) {
             return redirect()->back()
                 ->with('error', 'Karyawan tidak ditemukan.')
                 ->withInput();
         }
 
         // Admin cannot create absensi for mandor employees
-        if (auth()->user()->isAdmin() && $unifiedEmployee->role === 'mandor') {
+        if (auth()->user()->isAdmin() && $employeeRole === 'mandor') {
             return redirect()->back()
                 ->with('error', 'Admin tidak dapat membuat absensi untuk karyawan mandor.')
                 ->withInput();
         }
 
         // Check for duplicate attendance on the same date
-        $existingAbsensi = Absensi::where('source_type', $unifiedEmployee->source_type)
-            ->where('source_id', $unifiedEmployee->source_id)
+        $existingAbsensi = Absensi::where('source_id', $actualEmployeeId)
+            ->where('source_type', $this->getSourceType($employeeId))
             ->whereDate('tanggal', $validated['tanggal'])
             ->first();
 
@@ -92,12 +166,12 @@ class AbsensiController extends Controller
         }
 
         $data = [
-            'employee_id' => null, // No longer needed
-            'source_type' => $unifiedEmployee->source_type,
-            'source_id' => $unifiedEmployee->source_id,
-            'nama_karyawan' => $unifiedEmployee->nama,
-            'role_karyawan' => $unifiedEmployee->role,
-            'gaji_karyawan' => $unifiedEmployee->gaji,
+            'employee_id' => null,
+            'source_type' => $this->getSourceType($employeeId),
+            'source_id' => $actualEmployeeId,
+            'nama_karyawan' => $employeeName,
+            'role_karyawan' => $employeeRole,
+            'gaji_karyawan' => $employeeGaji,
             'tanggal' => $validated['tanggal'],
             'status' => $validated['status'],
         ];
@@ -108,7 +182,19 @@ class AbsensiController extends Controller
         $this->updateMonthlyReport($absensi);
 
         return redirect()->route(auth()->user()->isManager() ? 'manager.absensis.index' : 'admin.absensis.index')
-                        ->with('success', 'Data absensi berhasil ditambahkan.');
+            ->with('success', 'Data absensi berhasil ditambahkan.');
+    }
+
+    private function getSourceType($employeeId)
+    {
+        if (str_starts_with($employeeId, 'employee_')) {
+            return 'employee';
+        } elseif (str_starts_with($employeeId, 'gudang_')) {
+            return 'gudang';
+        } elseif (str_starts_with($employeeId, 'mandor_')) {
+            return 'mandor';
+        }
+        return 'unknown';
     }
 
     public function show(Absensi $absensi)

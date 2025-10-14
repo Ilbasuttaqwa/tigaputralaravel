@@ -13,7 +13,34 @@ class EmployeeSeeder extends Seeder
      */
     public function run(): void
     {
-        // Data karyawan dikosongkan - akan diinput manual oleh user
-        // Hanya user admin dan manager yang tetap ada untuk login
+        // Pastikan ada kandang terlebih dahulu
+        $kandangA = \App\Models\Kandang::where('nama_kandang', 'Kandang A')->first();
+        $kandangB = \App\Models\Kandang::where('nama_kandang', 'Kandang B')->first();
+        
+        if ($kandangA && $kandangB) {
+            Employee::create([
+                'nama' => 'Ahmad Karyawan',
+                'gaji' => 3000000,
+                'role' => 'karyawan',
+                'kandang_id' => $kandangA->id,
+                'lokasi_kerja' => 'Kandang A, Srengat'
+            ]);
+            
+            Employee::create([
+                'nama' => 'Budi Santoso',
+                'gaji' => 3500000,
+                'role' => 'karyawan',
+                'kandang_id' => $kandangA->id,
+                'lokasi_kerja' => 'Kandang A, Srengat'
+            ]);
+            
+            Employee::create([
+                'nama' => 'Siti Karyawan',
+                'gaji' => 3200000,
+                'role' => 'karyawan',
+                'kandang_id' => $kandangB->id,
+                'lokasi_kerja' => 'Kandang B, Srengat'
+            ]);
+        }
     }
 }

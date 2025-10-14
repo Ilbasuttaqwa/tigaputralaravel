@@ -30,37 +30,60 @@ class CalendarAttendanceController extends Controller
             $bulan = Carbon::now()->month;
         }
 
-        // Get employees based on user role
-        $query = Employee::query();
-        
-        // Admin can only see karyawan (not mandor)
+        // Get real-time attendance data from Absensi table
+        $query = Absensi::whereYear('tanggal', $tahun)
+                        ->whereMonth('tanggal', $bulan);
+
+        // Filter by tipe if not 'all'
+        if ($tipe !== 'all') {
+            $query->where('role_karyawan', $tipe);
+        }
+
+        // Admin can only see non-mandor employees
         if (auth()->user()->isAdmin()) {
-            $query->where('role', 'karyawan');
+            $query->where('role_karyawan', '!=', 'mandor');
         }
-        
-        $employees = $query->get();
 
-        // Create virtual attendance records for all employees
-        $attendances = collect();
+        $absensis = $query->orderBy('nama_karyawan')->get();
 
-        // Add all employees
-        foreach ($employees as $employee) {
-            if ($tipe === 'all' || $tipe === $employee->role) {
-                $attendances->push((object) [
-                    'id' => 'employee_' . $employee->id,
-                    'employee_id' => $employee->id,
-                    'nama_karyawan' => $employee->nama,
-                    'tipe_karyawan' => $employee->role,
-                    'employee' => $employee,
-                    'tahun' => $tahun,
-                    'bulan' => $bulan,
-                    'attendance_data' => $this->getAttendanceDataForEmployee($employee->id, $employee->role, $tahun, $bulan)
-                ]);
+        // Group by employee and create attendance data
+        $attendances = $absensis->groupBy(function ($item) {
+            return $item->nama_karyawan . '_' . $item->role_karyawan . '_' . $item->source_id;
+        })->map(function ($group) use ($tahun, $bulan) {
+            $first = $group->first();
+            
+            // Create attendance data array for the month
+            $attendanceData = [];
+            $daysInMonth = Carbon::create($tahun, $bulan)->daysInMonth;
+            
+            // Initialize all days as 'absen'
+            for ($day = 1; $day <= $daysInMonth; $day++) {
+                $attendanceData[$day] = 'absen';
             }
-        }
+            
+            // Fill with actual attendance data
+            foreach ($group as $absensi) {
+                $day = $absensi->tanggal->day;
+                $attendanceData[$day] = $absensi->status;
+            }
 
-        // Get available years and months for filter
-        $availableYears = collect([Carbon::now()->year - 1, Carbon::now()->year, Carbon::now()->year + 1]);
+            return (object) [
+                'id' => $first->source_type . '_' . $first->source_id,
+                'employee_id' => $first->source_id,
+                'nama_karyawan' => $first->nama_karyawan,
+                'tipe_karyawan' => $first->role_karyawan,
+                'tahun' => $tahun,
+                'bulan' => $bulan,
+                'attendance_data' => $attendanceData
+            ];
+        })->values();
+
+        // Get available years and months for filter from actual data
+        $availableYears = Absensi::selectRaw('YEAR(tanggal) as tahun')
+                                ->distinct()
+                                ->orderBy('tahun')
+                                ->pluck('tahun');
+        
         $availableMonths = collect([
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
@@ -68,7 +91,7 @@ class CalendarAttendanceController extends Controller
         ]);
 
         return view('calendar-attendances.index', compact(
-            'attendances', 'employees', 'tahun', 'bulan', 'tipe', 
+            'attendances', 'tahun', 'bulan', 'tipe', 
             'availableYears', 'availableMonths'
         ));
     }

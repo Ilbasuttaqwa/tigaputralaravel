@@ -24,19 +24,49 @@ class SalaryReportController extends Controller
         $tanggalMulai = $request->get('tanggal_mulai');
         $tanggalSelesai = $request->get('tanggal_selesai');
 
-        $query = SalaryReport::periode($tahun, $bulan)
-            ->tipeKaryawan($tipe)
-            ->lokasi($lokasiId)
-            ->kandang($kandangId)
-            ->pembibitan($pembibitanId)
-            ->tanggalRange($tanggalMulai, $tanggalSelesai);
+        // Get real-time data from Absensi table
+        $query = Absensi::whereYear('tanggal', $tahun)
+                        ->whereMonth('tanggal', $bulan);
 
-        // Admin can only see salary reports for karyawan (not mandor)
-        if (auth()->user()->isAdmin()) {
-            $query->where('tipe_karyawan', 'karyawan');
+        // Filter by tipe if not 'all'
+        if ($tipe !== 'all') {
+            $query->where('role_karyawan', $tipe);
         }
 
-        $reports = $query->orderBy('nama_karyawan')->get();
+        // Admin can only see non-mandor employees
+        if (auth()->user()->isAdmin()) {
+            $query->where('role_karyawan', '!=', 'mandor');
+        }
+
+        $absensis = $query->orderBy('nama_karyawan')->get();
+
+        // Group by employee and calculate salary
+        $reports = $absensis->groupBy(function ($item) {
+            return $item->nama_karyawan . '_' . $item->role_karyawan . '_' . $item->source_id;
+        })->map(function ($group) use ($tahun, $bulan) {
+            $first = $group->first();
+            $totalHari = $group->count();
+            $totalFull = $group->where('status', 'full')->count();
+            $totalSetengah = $group->where('status', 'setengah_hari')->count();
+            
+            $jmlHariKerja = $totalFull + ($totalSetengah * 0.5);
+            $gajiPokok = $first->gaji_karyawan;
+            $totalGaji = $gajiPokok * ($jmlHariKerja / 22); // Assuming 22 working days per month
+
+            return (object) [
+                'nama_karyawan' => $first->nama_karyawan,
+                'role_karyawan' => $first->role_karyawan,
+                'source_id' => $first->source_id,
+                'gaji_pokok' => $gajiPokok,
+                'jml_hari_kerja' => $jmlHariKerja,
+                'total_gaji' => $totalGaji,
+                'tahun' => $tahun,
+                'bulan' => $bulan,
+                'total_hari_full' => $totalFull,
+                'total_hari_setengah' => $totalSetengah,
+                'total_hari_absen' => $totalHari - $totalFull - $totalSetengah
+            ];
+        })->values();
 
         // Get filter options
         $lokasis = Lokasi::orderBy('nama_lokasi')->get();
@@ -112,14 +142,49 @@ class SalaryReportController extends Controller
         $tanggalSelesai = $request->get('tanggal_selesai');
         $reportType = $request->get('report_type', 'rinci'); // rinci, singkat, biaya_gaji
 
-        $query = SalaryReport::periode($tahun, $bulan)
-            ->tipeKaryawan($tipe)
-            ->lokasi($lokasiId)
-            ->kandang($kandangId)
-            ->pembibitan($pembibitanId)
-            ->tanggalRange($tanggalMulai, $tanggalSelesai);
+        // Get real-time data from Absensi table
+        $query = Absensi::whereYear('tanggal', $tahun)
+                        ->whereMonth('tanggal', $bulan);
 
-        $reports = $query->orderBy('nama_karyawan')->get();
+        // Filter by tipe if not 'all'
+        if ($tipe !== 'all') {
+            $query->where('role_karyawan', $tipe);
+        }
+
+        // Admin can only see non-mandor employees
+        if (auth()->user()->isAdmin()) {
+            $query->where('role_karyawan', '!=', 'mandor');
+        }
+
+        $absensis = $query->orderBy('nama_karyawan')->get();
+
+        // Group by employee and calculate salary
+        $reports = $absensis->groupBy(function ($item) {
+            return $item->nama_karyawan . '_' . $item->role_karyawan . '_' . $item->source_id;
+        })->map(function ($group) use ($tahun, $bulan) {
+            $first = $group->first();
+            $totalHari = $group->count();
+            $totalFull = $group->where('status', 'full')->count();
+            $totalSetengah = $group->where('status', 'setengah_hari')->count();
+            
+            $jmlHariKerja = $totalFull + ($totalSetengah * 0.5);
+            $gajiPokok = $first->gaji_karyawan;
+            $totalGaji = $gajiPokok * ($jmlHariKerja / 22); // Assuming 22 working days per month
+
+            return (object) [
+                'nama_karyawan' => $first->nama_karyawan,
+                'role_karyawan' => $first->role_karyawan,
+                'source_id' => $first->source_id,
+                'gaji_pokok' => $gajiPokok,
+                'jml_hari_kerja' => $jmlHariKerja,
+                'total_gaji' => $totalGaji,
+                'tahun' => $tahun,
+                'bulan' => $bulan,
+                'total_hari_full' => $totalFull,
+                'total_hari_setengah' => $totalSetengah,
+                'total_hari_absen' => $totalHari - $totalFull - $totalSetengah
+            ];
+        })->values();
 
         $availableMonths = [
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',

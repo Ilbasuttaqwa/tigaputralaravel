@@ -13,6 +13,19 @@ class GudangSeeder extends Seeder
      */
     public function run(): void
     {
-        // Data gudang dikosongkan - akan diinput manual oleh user
+        Gudang::create([
+            'nama' => 'Hakim Gudang',
+            'gaji' => 2500000
+        ]);
+        
+        Gudang::create([
+            'nama' => 'Sari Gudang',
+            'gaji' => 2800000
+        ]);
+        
+        Gudang::create([
+            'nama' => 'Rudi Gudang',
+            'gaji' => 2600000
+        ]);
     }
 }

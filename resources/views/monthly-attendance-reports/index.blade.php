@@ -93,11 +93,11 @@
                                                 <strong>{{ $report->nama_karyawan }}</strong>
                                             </td>
                                             <td>
-                                                <span class="badge badge-{{ $report->tipe_karyawan == 'gudang' ? 'primary' : 'success' }}">
-                                                    {{ ucfirst($report->tipe_karyawan) }}
+                                                <span class="badge badge-{{ $report->role_karyawan == 'karyawan_gudang' ? 'primary' : 'success' }}">
+                                                    {{ ucfirst($report->role_karyawan) }}
                                                 </span>
                                             </td>
-                                            <td>{{ $report->periode }}</td>
+                                            <td>{{ $report->nama_bulan ?? \Carbon\Carbon::create($report->tahun, $report->bulan)->format('F Y') }}</td>
                                             <td>{{ $report->total_hari_kerja }}</td>
                                             <td>
                                                 <span class="badge badge-success">{{ $report->total_hari_full }}</span>
@@ -120,12 +120,12 @@
                                                         aria-valuenow="{{ $report->persentase_kehadiran }}" 
                                                         aria-valuemin="0" 
                                                         aria-valuemax="100">
-                                                        {{ $report->persentase_kehadiran_formatted }}
+                                                        {{ number_format($report->persentase_kehadiran, 1) }}%
                                                     </div>
                                                 </div>
                                             </td>
                                             <td>
-                                                <a href="{{ route('manager.monthly-attendance-reports.show', $report) }}" 
+                                                <a href="{{ route('manager.monthly-attendance-reports.show') }}?nama_karyawan={{ $report->nama_karyawan }}&role_karyawan={{ $report->role_karyawan }}&source_id={{ $report->source_id }}&tahun={{ $report->tahun }}&bulan={{ $report->bulan }}" 
                                                    class="btn btn-sm btn-info" title="Detail">
                                                     <i class="fas fa-eye"></i>
                                                 </a>

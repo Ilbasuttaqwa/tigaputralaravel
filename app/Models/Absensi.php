@@ -54,13 +54,33 @@ class Absensi extends Model
     // Accessor untuk mendapatkan nama karyawan
     public function getNamaKaryawanAttribute()
     {
-        return $this->nama_karyawan ?? $this->employee->nama ?? 'Karyawan Tidak Ditemukan';
+        // Jika ada data nama_karyawan yang tersimpan, gunakan itu
+        if (!empty($this->attributes['nama_karyawan'])) {
+            return $this->attributes['nama_karyawan'];
+        }
+        
+        // Jika tidak ada, coba dari relasi employee
+        if ($this->employee) {
+            return $this->employee->nama;
+        }
+        
+        return 'Karyawan Tidak Ditemukan';
     }
 
     // Accessor untuk mendapatkan tipe karyawan
     public function getTipeKaryawanAttribute()
     {
-        return $this->role_karyawan ?? $this->employee->role ?? null;
+        // Jika ada data role_karyawan yang tersimpan, gunakan itu
+        if (!empty($this->attributes['role_karyawan'])) {
+            return $this->attributes['role_karyawan'];
+        }
+        
+        // Jika tidak ada, coba dari relasi employee
+        if ($this->employee) {
+            return $this->employee->role;
+        }
+        
+        return null;
     }
 
     // Accessor untuk mendapatkan ID karyawan
@@ -72,7 +92,17 @@ class Absensi extends Model
     // Accessor untuk mendapatkan gaji karyawan
     public function getGajiKaryawanAttribute()
     {
-        return $this->gaji_karyawan ?? $this->employee->gaji ?? 0;
+        // Jika ada data gaji_karyawan yang tersimpan, gunakan itu
+        if (!empty($this->attributes['gaji_karyawan'])) {
+            return $this->attributes['gaji_karyawan'];
+        }
+        
+        // Jika tidak ada, coba dari relasi employee
+        if ($this->employee) {
+            return $this->employee->gaji;
+        }
+        
+        return 0;
     }
 
     // Scope untuk filter berdasarkan tanggal

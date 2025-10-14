@@ -170,17 +170,19 @@
                                                 <strong>{{ $report->nama_karyawan }}</strong>
                                             </td>
                                             <td class="text-center">
-                                                {!! $report->tipe_karyawan_badge !!}
+                                                <span class="badge badge-{{ $report->role_karyawan == 'karyawan_gudang' ? 'primary' : 'success' }}">
+                                                    {{ ucfirst($report->role_karyawan) }}
+                                                </span>
                                             </td>
                                             <td>{{ $report->lokasi->nama_lokasi ?? '-' }}</td>
                                             <td>{{ $report->kandang->nama_kandang ?? '-' }}</td>
                                             <td>{{ $report->pembibitan->judul ?? '-' }}</td>
                                             <td class="text-center">{{ $report->jml_hari_kerja }}</td>
-                                            <td class="text-end">{{ $report->gaji_pokok_formatted }}</td>
-                                            <td class="text-end">{{ $report->total_gaji_formatted }}</td>
-                                            <td class="text-center">{{ $report->periode }}</td>
+                                            <td class="text-end">Rp {{ number_format($report->gaji_pokok, 0, ',', '.') }}</td>
+                                            <td class="text-end">Rp {{ number_format($report->total_gaji, 0, ',', '.') }}</td>
+                                            <td class="text-center">{{ \Carbon\Carbon::create($report->tahun, $report->bulan)->format('F Y') }}</td>
                                             <td class="text-center">
-                                                <a href="{{ route(auth()->user()->isAdmin() ? 'admin.salary-reports.show' : 'manager.salary-reports.show', $report) }}" 
+                                                <a href="{{ route(auth()->user()->isAdmin() ? 'admin.salary-reports.show' : 'manager.salary-reports.show') }}?nama_karyawan={{ $report->nama_karyawan }}&role_karyawan={{ $report->role_karyawan }}&source_id={{ $report->source_id }}&tahun={{ $report->tahun }}&bulan={{ $report->bulan }}" 
                                                    class="btn btn-sm btn-info" title="Detail">
                                                     <i class="bi bi-eye"></i>
                                                 </a>

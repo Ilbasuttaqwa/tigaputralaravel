@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Lokasi;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,6 +13,7 @@ class LokasiSeeder extends Seeder
      */
     public function run(): void
     {
-        // Data lokasi dikosongkan - akan diinput manual oleh user
+        Lokasi::create(['nama_lokasi' => 'Srengat']);
+        Lokasi::create(['nama_lokasi' => 'Wates']);
     }
 }

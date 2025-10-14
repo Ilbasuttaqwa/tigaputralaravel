@@ -143,7 +143,7 @@ class EmployeeController extends Controller
     {
         $employee->delete();
 
-        return redirect()->route('admin.employees.index')
+        return redirect()->route(auth()->user()->isManager() ? 'manager.employees.index' : 'admin.employees.index')
                         ->with('success', 'Data karyawan berhasil dihapus.');
     }
 }

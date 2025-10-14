@@ -486,7 +486,7 @@ body {
                                             <i class="bi bi-person-fill text-primary"></i>
                                         </div>
                                         <div>
-                                            <strong class="text-dark">{{ $absensi->nama_karyawan ?? 'Karyawan Tidak Ditemukan' }}</strong>
+                                            <strong class="text-dark">{{ $absensi->nama_karyawan ?: 'Karyawan Tidak Ditemukan' }}</strong>
                                             <br>
                                             <small class="text-muted">ID: {{ $absensi->source_id ?? $absensi->employee_id }}</small>
                                         </div>

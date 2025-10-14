@@ -14,13 +14,13 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             UserSeeder::class,
+            LokasiSeeder::class,
+            KandangSeeder::class,
             EmployeeSeeder::class,
             GudangSeeder::class,
             MandorSeeder::class,
             AbsensiSeeder::class,
             PembibitanSeeder::class,
-            LokasiSeeder::class,
-            KandangSeeder::class,
         ]);
     }
 }

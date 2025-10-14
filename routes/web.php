@@ -62,7 +62,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('manager')->name('manager.')
     
     // Monthly Attendance Reports
     Route::get('monthly-attendance-reports', [MonthlyAttendanceReportController::class, 'index'])->name('monthly-attendance-reports.index');
-    Route::get('monthly-attendance-reports/{monthlyAttendanceReport}', [MonthlyAttendanceReportController::class, 'show'])->name('monthly-attendance-reports.show');
+    Route::get('monthly-attendance-reports/show', [MonthlyAttendanceReportController::class, 'show'])->name('monthly-attendance-reports.show');
     Route::post('monthly-attendance-reports/generate', [MonthlyAttendanceReportController::class, 'generate'])->name('monthly-attendance-reports.generate');
     Route::get('monthly-attendance-reports/export/pdf', [MonthlyAttendanceReportController::class, 'export'])->name('monthly-attendance-reports.export');
     
@@ -76,7 +76,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('manager')->name('manager.')
     Route::get('salary-reports', [SalaryReportController::class, 'index'])->name('salary-reports.index');
     Route::get('salary-reports/export', [SalaryReportController::class, 'export'])->name('salary-reports.export');
     Route::post('salary-reports/generate', [SalaryReportController::class, 'generate'])->name('salary-reports.generate');
-    Route::get('salary-reports/{salaryReport}', [SalaryReportController::class, 'show'])->name('salary-reports.show');
+    Route::get('salary-reports/show', [SalaryReportController::class, 'show'])->name('salary-reports.show');
 });
 
 // Admin Routes (Akses Terbatas - Tidak bisa input/edit mandor dan karyawan mandor)
@@ -100,7 +100,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
     Route::get('employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
     Route::put('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
-    // Admin tidak bisa hapus karyawan
+    Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
     
     // Admin bisa akses absensi tapi hanya untuk karyawan (bukan mandor)
     Route::get('absensis', [AbsensiController::class, 'index'])->name('absensis.index');
@@ -118,7 +118,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     // Monthly Attendance Reports (Read Only)
     Route::get('monthly-attendance-reports', [MonthlyAttendanceReportController::class, 'index'])->name('monthly-attendance-reports.index');
-    Route::get('monthly-attendance-reports/{monthlyAttendanceReport}', [MonthlyAttendanceReportController::class, 'show'])->name('monthly-attendance-reports.show');
+    Route::get('monthly-attendance-reports/show', [MonthlyAttendanceReportController::class, 'show'])->name('monthly-attendance-reports.show');
     Route::get('monthly-attendance-reports/export/pdf', [MonthlyAttendanceReportController::class, 'export'])->name('monthly-attendance-reports.export');
     
     // Calendar Attendance (Read Only)
@@ -129,7 +129,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('salary-reports', [SalaryReportController::class, 'index'])->name('salary-reports.index');
     Route::get('salary-reports/export', [SalaryReportController::class, 'export'])->name('salary-reports.export');
     Route::post('salary-reports/generate', [SalaryReportController::class, 'generate'])->name('salary-reports.generate');
-    Route::get('salary-reports/{salaryReport}', [SalaryReportController::class, 'show'])->name('salary-reports.show');
+    Route::get('salary-reports/show', [SalaryReportController::class, 'show'])->name('salary-reports.show');
     
     // Manage Page for Admin
     Route::get('manage', function () {

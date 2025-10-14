@@ -96,6 +96,12 @@
                                            class="btn btn-warning btn-sm" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
+                                        @if(auth()->user()->isManager() || auth()->user()->isAdmin())
+                                        <button type="button" class="btn btn-danger btn-sm"
+                                                onclick="confirmDelete({{ $employee->id }}, '{{ $employee->nama }}')" title="Hapus">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -167,5 +173,21 @@
     </div>
 </div>
 @endif
+
+<!-- Hidden form for delete -->
+<form id="delete-form" method="POST" style="display: none;">
+    @csrf
+    @method('DELETE')
+</form>
+
+<script>
+function confirmDelete(employeeId, employeeName) {
+    if (confirm(`Apakah Anda yakin ingin menghapus karyawan "${employeeName}"?`)) {
+        const form = document.getElementById('delete-form');
+        form.action = `{{ auth()->user()->isManager() ? '/manager/employees' : '/admin/employees' }}/${employeeId}`;
+        form.submit();
+    }
+}
+</script>
 @endsection
 

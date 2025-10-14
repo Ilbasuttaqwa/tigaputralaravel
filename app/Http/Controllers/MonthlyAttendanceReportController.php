@@ -19,16 +19,57 @@ class MonthlyAttendanceReportController extends Controller
         $bulan = $request->get('bulan', Carbon::now()->month);
         $tipe = $request->get('tipe', 'all');
 
-        $query = MonthlyAttendanceReport::periode($tahun, $bulan);
+        // Get real-time data from Absensi table
+        $query = Absensi::whereYear('tanggal', $tahun)
+                        ->whereMonth('tanggal', $bulan);
 
+        // Filter by tipe if not 'all'
         if ($tipe !== 'all') {
-            $query->tipeKaryawan($tipe);
+            $query->where('role_karyawan', $tipe);
         }
 
-        $reports = $query->orderBy('nama_karyawan')->get();
+        // Admin can only see non-mandor employees
+        if (auth()->user()->isAdmin()) {
+            $query->where('role_karyawan', '!=', 'mandor');
+        }
 
-        // Get available years and months for filter
-        $availableYears = MonthlyAttendanceReport::distinct()->pluck('tahun')->sort()->values();
+        $absensis = $query->orderBy('nama_karyawan')->get();
+
+        // Group by employee and calculate statistics
+        $reports = $absensis->groupBy(function ($item) {
+            return $item->nama_karyawan . '_' . $item->role_karyawan . '_' . $item->source_id;
+        })->map(function ($group) use ($tahun, $bulan) {
+            $first = $group->first();
+            $totalHari = $group->count();
+            $totalFull = $group->where('status', 'full')->count();
+            $totalSetengah = $group->where('status', 'setengah_hari')->count();
+            $totalAbsen = $totalHari - $totalFull - $totalSetengah;
+            
+            $persentase = $totalHari > 0 ? (($totalFull + $totalSetengah) / $totalHari) * 100 : 0;
+
+            return (object) [
+                'nama_karyawan' => $first->nama_karyawan,
+                'role_karyawan' => $first->role_karyawan,
+                'source_id' => $first->source_id,
+                'tahun' => $tahun,
+                'bulan' => $bulan,
+                'total_hari_kerja' => $totalHari,
+                'total_hari_full' => $totalFull,
+                'total_hari_setengah' => $totalSetengah,
+                'total_hari_absen' => $totalAbsen,
+                'persentase_kehadiran' => $persentase,
+                'data_absensi' => $group->keyBy('tanggal')->map(function ($item) {
+                    return $item->status;
+                })->toArray()
+            ];
+        })->values();
+
+        // Get available years and months for filter from actual data
+        $availableYears = Absensi::selectRaw('YEAR(tanggal) as tahun')
+                                ->distinct()
+                                ->orderBy('tahun')
+                                ->pluck('tahun');
+        
         $availableMonths = collect([
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
@@ -59,16 +100,36 @@ class MonthlyAttendanceReportController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(MonthlyAttendanceReport $monthlyAttendanceReport)
+    public function show(Request $request)
     {
-        $report = $monthlyAttendanceReport;
+        $namaKaryawan = $request->get('nama_karyawan');
+        $roleKaryawan = $request->get('role_karyawan');
+        $sourceId = $request->get('source_id');
+        $tahun = $request->get('tahun', Carbon::now()->year);
+        $bulan = $request->get('bulan', Carbon::now()->month);
         
-        // Get detailed attendance data for the month
-        $absensis = Absensi::where($report->tipe_karyawan . '_id', $report->karyawan_id)
-            ->whereYear('tanggal', $report->tahun)
-            ->whereMonth('tanggal', $report->bulan)
+        // Get detailed attendance data for the month from real-time data
+        $absensis = Absensi::where('nama_karyawan', $namaKaryawan)
+            ->where('role_karyawan', $roleKaryawan)
+            ->where('source_id', $sourceId)
+            ->whereYear('tanggal', $tahun)
+            ->whereMonth('tanggal', $bulan)
             ->orderBy('tanggal')
             ->get();
+
+        // Create report object for compatibility
+        $report = (object) [
+            'nama_karyawan' => $namaKaryawan,
+            'role_karyawan' => $roleKaryawan,
+            'source_id' => $sourceId,
+            'tahun' => $tahun,
+            'bulan' => $bulan,
+            'total_hari_kerja' => $absensis->count(),
+            'total_hari_full' => $absensis->where('status', 'full')->count(),
+            'total_hari_setengah' => $absensis->where('status', 'setengah_hari')->count(),
+            'total_hari_absen' => $absensis->count() - $absensis->where('status', 'full')->count() - $absensis->where('status', 'setengah_hari')->count(),
+            'persentase_kehadiran' => $absensis->count() > 0 ? (($absensis->where('status', 'full')->count() + $absensis->where('status', 'setengah_hari')->count()) / $absensis->count()) * 100 : 0
+        ];
 
         return view('monthly-attendance-reports.show', compact('report', 'absensis'));
     }
@@ -126,13 +187,50 @@ class MonthlyAttendanceReportController extends Controller
         $bulan = $request->get('bulan', Carbon::now()->month);
         $tipe = $request->get('tipe', 'all');
 
-        $query = MonthlyAttendanceReport::periode($tahun, $bulan);
+        // Get real-time data from Absensi table
+        $query = Absensi::whereYear('tanggal', $tahun)
+                        ->whereMonth('tanggal', $bulan);
 
+        // Filter by tipe if not 'all'
         if ($tipe !== 'all') {
-            $query->tipeKaryawan($tipe);
+            $query->where('role_karyawan', $tipe);
         }
 
-        $reports = $query->orderBy('nama_karyawan')->get();
+        // Admin can only see non-mandor employees
+        if (auth()->user()->isAdmin()) {
+            $query->where('role_karyawan', '!=', 'mandor');
+        }
+
+        $absensis = $query->orderBy('nama_karyawan')->get();
+
+        // Group by employee and calculate statistics
+        $reports = $absensis->groupBy(function ($item) {
+            return $item->nama_karyawan . '_' . $item->role_karyawan . '_' . $item->source_id;
+        })->map(function ($group) use ($tahun, $bulan) {
+            $first = $group->first();
+            $totalHari = $group->count();
+            $totalFull = $group->where('status', 'full')->count();
+            $totalSetengah = $group->where('status', 'setengah_hari')->count();
+            $totalAbsen = $totalHari - $totalFull - $totalSetengah;
+            
+            $persentase = $totalHari > 0 ? (($totalFull + $totalSetengah) / $totalHari) * 100 : 0;
+
+            return (object) [
+                'nama_karyawan' => $first->nama_karyawan,
+                'role_karyawan' => $first->role_karyawan,
+                'source_id' => $first->source_id,
+                'tahun' => $tahun,
+                'bulan' => $bulan,
+                'total_hari_kerja' => $totalHari,
+                'total_hari_full' => $totalFull,
+                'total_hari_setengah' => $totalSetengah,
+                'total_hari_absen' => $totalAbsen,
+                'persentase_kehadiran' => $persentase,
+                'data_absensi' => $group->keyBy('tanggal')->map(function ($item) {
+                    return $item->status;
+                })->toArray()
+            ];
+        })->values();
 
         // Here you can implement PDF export using libraries like dompdf or tcpdf
         // For now, we'll return a simple view

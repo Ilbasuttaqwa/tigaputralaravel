@@ -87,6 +87,11 @@
                                            title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                                onclick="confirmDelete({{ $employee->id }}, '{{ $employee->nama }}')" 
+                                                title="Hapus">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -120,36 +125,7 @@
 </div>
 
 <div class="row mt-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="card-title mb-0">
-                    <i class="bi bi-info-circle"></i>
-                    Informasi
-                </h6>
-            </div>
-            <div class="card-body">
-                <p class="card-text">
-                    <strong>Admin dapat:</strong>
-                </p>
-                <ul class="mb-0">
-                    <li>Melihat daftar semua karyawan</li>
-                    <li>Menambah karyawan baru</li>
-                    <li>Mengedit data karyawan</li>
-                    <li>Melihat detail karyawan</li>
-                </ul>
-                <hr>
-                <p class="card-text">
-                    <strong>Admin tidak dapat:</strong>
-                </p>
-                <ul class="mb-0">
-                    <li>Membuat karyawan dengan role mandor</li>
-                    <li>Menghapus data karyawan</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
+    <div class="col-md-12">
         <div class="card">
             <div class="card-header">
                 <h6 class="card-title mb-0">
@@ -174,4 +150,20 @@
         </div>
     </div>
 </div>
+
+<!-- Hidden form for delete -->
+<form id="delete-form" method="POST" style="display: none;">
+    @csrf
+    @method('DELETE')
+</form>
+
+<script>
+function confirmDelete(employeeId, employeeName) {
+    if (confirm(`Apakah Anda yakin ingin menghapus karyawan "${employeeName}"?`)) {
+        const form = document.getElementById('delete-form');
+        form.action = `/admin/employees/${employeeId}`;
+        form.submit();
+    }
+}
+</script>
 @endsection

@@ -13,12 +13,11 @@ return new class extends Migration
     {
         Schema::create('absensis', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('employee_id');
+            $table->string('employee_id')->nullable();
             $table->date('tanggal');
             $table->enum('status', ['full', 'setengah_hari', 'tidak_hadir'])->default('full');
             $table->timestamps();
             
-            $table->foreign('employee_id')->references('id')->on('employees')->onDelete('cascade');
             $table->unique(['employee_id', 'tanggal']);
         });
     }
