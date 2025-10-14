@@ -67,10 +67,10 @@ Route::middleware(['auth', 'role:manager'])->prefix('manager')->name('manager.')
     Route::get('monthly-attendance-reports/export/pdf', [MonthlyAttendanceReportController::class, 'export'])->name('monthly-attendance-reports.export');
     
     // Calendar Attendance
+    Route::get('calendar-attendances/get-employees', [CalendarAttendanceController::class, 'getEmployees'])->name('calendar-attendances.get-employees');
+    Route::get('calendar-attendances/get-attendance-data', [CalendarAttendanceController::class, 'getAttendanceData'])->name('calendar-attendances.get-attendance-data');
     Route::resource('calendar-attendances', CalendarAttendanceController::class);
     Route::post('calendar-attendances/{calendarAttendance}/update-day', [CalendarAttendanceController::class, 'updateDay'])->name('calendar-attendances.update-day');
-    Route::get('calendar-attendances/get-attendance-data', [CalendarAttendanceController::class, 'getAttendanceData'])->name('calendar-attendances.get-attendance-data');
-    Route::get('calendar-attendances/get-employees', [CalendarAttendanceController::class, 'getEmployees'])->name('calendar-attendances.get-employees');
     
     // Salary Reports
     Route::get('salary-reports', [SalaryReportController::class, 'index'])->name('salary-reports.index');

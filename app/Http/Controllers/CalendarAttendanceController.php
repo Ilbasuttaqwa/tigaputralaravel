@@ -293,68 +293,55 @@ class CalendarAttendanceController extends Controller
      */
     public function getEmployees(Request $request)
     {
-        try {
-            $tipe = $request->get('tipe', 'all');
-            $employees = collect();
+        $tipe = $request->get('tipe', 'karyawan');
+        $employees = [];
+        
+        // Get employees from Employee table
+        if ($tipe === 'karyawan' || $tipe === 'all') {
+            $employeeQuery = Employee::select('id', 'nama', 'role');
             
-            // Get employees from Employee table
-            if ($tipe === 'all' || $tipe === 'karyawan') {
-                $employeeQuery = Employee::select('id', 'nama', 'role');
-                
-                // Admin can only see karyawan (not mandor)
-                if (auth()->check() && auth()->user()->isAdmin()) {
-                    $employeeQuery->where('role', 'karyawan');
-                }
-                
-                $employeeData = $employeeQuery->get()->map(function($emp) {
-                    return [
-                        'id' => 'employee_' . $emp->id,
-                        'nama' => $emp->nama,
-                        'role' => $emp->role,
-                        'source_type' => 'employee',
-                        'source_id' => $emp->id
-                    ];
-                });
-                $employees = $employees->merge($employeeData);
+            // Admin can only see karyawan (not mandor)
+            if (auth()->check() && auth()->user()->isAdmin()) {
+                $employeeQuery->where('role', 'karyawan');
             }
             
-            // Get employees from Gudang table
-            if ($tipe === 'all' || $tipe === 'karyawan_gudang') {
-                $gudangData = Gudang::select('id', 'nama', 'gaji')->get()->map(function($gudang) {
-                    return [
-                        'id' => 'gudang_' . $gudang->id,
-                        'nama' => $gudang->nama,
-                        'role' => 'karyawan_gudang',
-                        'source_type' => 'gudang',
-                        'source_id' => $gudang->id
-                    ];
-                });
-                $employees = $employees->merge($gudangData);
-            }
-            
-            // Get employees from Mandor table
-            if ($tipe === 'all' || $tipe === 'mandor') {
-                // Admin cannot see mandor
-                if (!auth()->check() || !auth()->user()->isAdmin()) {
-                    $mandorData = Mandor::select('id', 'nama', 'gaji')->get()->map(function($mandor) {
-                        return [
-                            'id' => 'mandor_' . $mandor->id,
-                            'nama' => $mandor->nama,
-                            'role' => 'mandor',
-                            'source_type' => 'mandor',
-                            'source_id' => $mandor->id
-                        ];
-                    });
-                    $employees = $employees->merge($mandorData);
-                }
-            }
-
-            return response()->json($employees);
-        } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Failed to load employees',
-                'message' => $e->getMessage()
-            ], 500);
+            $employeeData = $employeeQuery->get()->map(function($emp) {
+                return [
+                    'id' => 'employee_' . $emp->id,
+                    'nama' => $emp->nama,
+                    'role' => $emp->role
+                ];
+            });
+            $employees = array_merge($employees, $employeeData->toArray());
         }
+        
+        // Get employees from Gudang table
+        if ($tipe === 'karyawan_gudang' || $tipe === 'all') {
+            $gudangData = Gudang::select('id', 'nama', 'gaji')->get()->map(function($gudang) {
+                return [
+                    'id' => 'gudang_' . $gudang->id,
+                    'nama' => $gudang->nama,
+                    'role' => 'karyawan_gudang'
+                ];
+            });
+            $employees = array_merge($employees, $gudangData->toArray());
+        }
+        
+        // Get employees from Mandor table
+        if ($tipe === 'mandor' || $tipe === 'all') {
+            // Admin cannot see mandor
+            if (!auth()->check() || !auth()->user()->isAdmin()) {
+                $mandorData = Mandor::select('id', 'nama', 'gaji')->get()->map(function($mandor) {
+                    return [
+                        'id' => 'mandor_' . $mandor->id,
+                        'nama' => $mandor->nama,
+                        'role' => 'mandor'
+                    ];
+                });
+                $employees = array_merge($employees, $mandorData->toArray());
+            }
+        }
+
+        return response()->json($employees);
     }
 }
