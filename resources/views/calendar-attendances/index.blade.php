@@ -221,6 +221,7 @@
                         <select name="karyawan_tipe" id="karyawan_tipe" class="form-control" required>
                             <option value="">Pilih Tipe Karyawan</option>
                             <option value="karyawan">Karyawan</option>
+                            <option value="karyawan_gudang">Karyawan Gudang</option>
                             <option value="mandor">Mandor</option>
                         </select>
                     </div>
@@ -559,10 +560,20 @@ $(document).ready(function() {
         karyawanSelect.find('option').show();
         
         if (tipe === 'karyawan') {
-            // Show only karyawan and karyawan_gudang
+            // Show only karyawan
             karyawanSelect.find('option').each(function() {
                 var role = $(this).data('role');
-                if (role === 'karyawan' || role === 'karyawan_gudang') {
+                if (role === 'karyawan') {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
+        } else if (tipe === 'karyawan_gudang') {
+            // Show only karyawan_gudang
+            karyawanSelect.find('option').each(function() {
+                var role = $(this).data('role');
+                if (role === 'karyawan_gudang') {
                     $(this).show();
                 } else {
                     $(this).hide();
